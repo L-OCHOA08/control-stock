@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Usuarios | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading">
+        <div>
+            <a class="back-link" th:href="@{/dashboard}">← Volver al panel</a>
+            <h1>Usuarios</h1>
+            <p class="muted">Administrá las cuentas y los permisos de acceso.</p>
+        </div>
+        <a class="button-link" th:href="@{/usuarios/nuevo}">+ Nuevo usuario</a>
+    </div>
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' success' : ' error'" th:text="${mensaje}"></div>
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Nombre</th><th>Email</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                <tr th:each="usuario : ${usuarios}">
+                    <td th:text="${usuario.nombre}"></td>
+                    <td th:text="${usuario.email}"></td>
+                    <td><span class="role-chip" th:each="rol : ${usuario.roles}" th:text="${rol}"></span></td>
+                    <td><span th:class="${usuario.activo} ? 'status-ok' : 'status-low'" th:text="${usuario.activo} ? 'Activo' : 'Inactivo'"></span></td>
+                    <td><div class="row-actions">
+                        <a class="action-link" th:href="@{/usuarios/{id}/editar(id=${usuario.id})}">Editar</a>
+                        <form th:if="${usuario.activo}" th:action="@{/usuarios/{id}/desactivar(id=${usuario.id})}" method="post" onsubmit="return confirm('¿Desactivar este usuario?');">
+                            <button class="text-button danger-text" type="submit">Desactivar</button>
+                        </form>
+                        <form th:unless="${usuario.activo}" th:action="@{/usuarios/{id}/reactivar(id=${usuario.id})}" method="post">
+                            <button class="text-button" type="submit">Reactivar</button>
+                        </form>
+                    </div></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}"><td colspan="5" class="empty-state">Todavía no hay usuarios registrados.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

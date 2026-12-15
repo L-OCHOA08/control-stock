@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auditoría | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><a class="button-link secondary-link" th:href="@{/dashboard}">Volver al panel</a></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading"><div><h1>Auditoría y trazabilidad</h1><p class="muted">Registro de operaciones realizadas por los usuarios.</p></div></div>
+    <section class="panel">
+        <form class="filters-form" method="get" th:action="@{/auditoria}">
+            <div><label for="usuario">Usuario</label><input id="usuario" name="usuario" type="text" th:value="${usuario}" placeholder="Email o usuario"></div>
+            <div><label for="entidad">Módulo</label><select id="entidad" name="entidad"><option value="">Todos</option><option th:each="e : ${entidades}" th:value="${e}" th:text="${e}" th:selected="${e == entidad}"></option></select></div>
+            <div><label for="accion">Acción</label><select id="accion" name="accion"><option value="">Todas</option><option th:each="a : ${acciones}" th:value="${a}" th:text="${#strings.replace(a, '_', ' ')}" th:selected="${a == accion}"></option></select></div>
+            <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" th:value="${desde}"></div>
+            <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" th:value="${hasta}"></div>
+            <div class="filter-actions"><button type="submit">Filtrar</button><a class="back-link" th:href="@{/auditoria}">Limpiar</a></div>
+        </form>
+        <p class="error-message" th:if="${fechasInvalidas}">La fecha inicial no puede ser posterior a la fecha final.</p>
+        <div class="table-wrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Referencia</th><th>Detalle</th></tr></thead><tbody>
+            <tr th:each="e : ${eventos}"><td th:text="${#temporals.format(e.fecha, 'dd/MM/yyyy HH:mm:ss')}"></td><td th:text="${e.usuario}"></td><td th:text="${e.entidad}"></td><td th:text="${#strings.replace(e.accion, '_', ' ')}"></td><td th:text="${e.referencia != null ? e.referencia : '-'}"></td><td th:text="${e.detalle}"></td></tr>
+            <tr th:if="${#lists.isEmpty(eventos)}"><td colspan="6" class="empty-state">No se encontraron eventos de auditoría.</td></tr>
+        </tbody></table></div>
+        <p class="muted" th:text="${'Eventos encontrados: ' + #lists.size(eventos)}"></p>
+    </section>
+</main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

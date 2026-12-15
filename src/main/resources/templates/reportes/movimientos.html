@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reporte de movimientos | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container"><a class="back-link" th:href="@{/dashboard}">← Volver al panel</a>
+<div class="page-heading"><div><h1>Historial de movimientos</h1><p class="muted">Consultá entradas y salidas con filtros combinables.</p></div><a class="button-link secondary-link" th:href="@{/reportes}">Reporte de inventario</a></div>
+<section class="panel">
+<form method="get" th:action="@{/reportes/movimientos}" class="filters-form">
+<div class="field"><label for="productoId">Producto</label><select id="productoId" name="productoId"><option value="">Todos</option><option th:each="p : ${productos}" th:value="${p.id}" th:text="${p.sku + ' - ' + p.descripcion}" th:selected="${productoId == p.id}"></option></select></div>
+<div class="field"><label for="depositoId">Depósito</label><select id="depositoId" name="depositoId"><option value="">Todos</option><option th:each="d : ${depositos}" th:value="${d.id}" th:text="${d.nombre}" th:selected="${depositoId == d.id}"></option></select></div>
+<div class="field"><label for="tipo">Tipo de movimiento</label><select id="tipo" name="tipo"><option value="">Todos</option><option th:each="t : ${tiposMovimiento}" th:value="${t}" th:text="${#strings.replace(t.name(), '_', ' ')}" th:selected="${tipoSeleccionado == t}"></option></select></div>
+<div class="field"><label for="desde">Desde</label><input id="desde" type="date" name="desde" th:value="${desde}"></div>
+<div class="field"><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" th:value="${hasta}"></div>
+<div class="filter-actions"><button type="submit">Buscar</button><a class="action-link" th:href="@{/reportes/movimientos}">Limpiar</a></div>
+</form></section>
+<section class="panel export-panel" th:if="${errorFiltro == null}"><div class="page-heading"><div><h2>Exportar movimientos</h2><p class="muted">Se exportará el historial respetando los filtros de búsqueda.</p></div><div class="row-actions"><a class="button-link" th:href="@{/reportes/exportar/movimientos.xlsx(productoId=${productoId},depositoId=${depositoId},tipo=${tipoSeleccionado},desde=${desde},hasta=${hasta})}">Descargar Excel</a><a class="button-link secondary-link" th:href="@{/reportes/exportar/movimientos.pdf(productoId=${productoId},depositoId=${depositoId},tipo=${tipoSeleccionado},desde=${desde},hasta=${hasta})}">Descargar PDF</a></div></div></section>
+<div class="alert error" th:if="${errorFiltro}" th:text="${errorFiltro}"></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Depósito</th><th>Tipo</th><th>Cantidad</th><th>Stock resultante</th><th>Referencia</th><th>Usuario</th></tr></thead><tbody>
+<tr th:each="m : ${movimientos}"><td th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></td><td><strong th:text="${m.producto.sku}"></strong><span class="sub-cell" th:text="${m.producto.descripcion}"></span></td><td th:text="${m.deposito.nombre}"></td><td><span class="movement-type" th:text="${#strings.replace(m.tipo.name(), '_', ' ')}"></span></td><td th:text="${m.cantidad}"></td><td th:text="${m.existenciaResultante}"></td><td th:text="${m.referencia != null ? m.referencia : '—'}"></td><td th:text="${m.usuario != null ? m.usuario.nombre : 'Sistema'}"></td></tr>
+<tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="8" class="empty-state">No se encontraron movimientos con esos filtros.</td></tr>
+</tbody></table></div><p class="form-note" th:text="${#lists.size(movimientos)} + ' movimiento(s) encontrado(s).'"></p></section>
+</main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

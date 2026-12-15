@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuentas por pagar | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+<a class="back-link" th:href="@{/dashboard}">← Volver al panel</a>
+<div class="page-heading"><div><h1>Cuentas por pagar</h1><p class="muted">Deudas, pagos y vencimientos de proveedores.</p></div><a class="button secondary" th:href="@{/compras}">Ver compras</a></div>
+<section class="dashboard-metrics">
+<div class="metric"><span>Saldo pendiente total</span><strong th:text="${'$ '+#numbers.formatDecimal(totalPendiente,1,'POINT',2,'COMMA')}"></strong></div>
+<div class="metric metric-warning"><span>Compras vencidas de proveedores con saldo</span><strong th:text="${#lists.size(comprasVencidas)}"></strong></div>
+<div class="metric"><span>Proveedores con deuda</span><strong th:text="${#lists.size(resumen)}"></strong></div>
+</section>
+<section class="panel"><h2>Saldos por proveedor</h2><div class="table-wrap"><table><thead><tr><th>Proveedor</th><th>CUIT</th><th>Saldo pendiente</th><th></th></tr></thead><tbody>
+<tr th:each="r:${resumen}"><td th:text="${r.proveedor.razonSocial}"></td><td th:text="${r.proveedor.cuit ?: '—'}"></td><td th:text="${'$ '+#numbers.formatDecimal(r.saldo,1,'POINT',2,'COMMA')}"></td><td><a class="text-link" th:href="@{/cuentas-pagar/proveedores/{id}(id=${r.proveedor.id})}">Ver cuenta</a></td></tr>
+<tr th:if="${#lists.isEmpty(resumen)}"><td colspan="4" class="empty-state">No hay saldos pendientes con proveedores.</td></tr>
+</tbody></table></div></section>
+<section class="panel"><h2>Compras vencidas</h2><p class="muted">Se muestran las compras a crédito recibidas que ya vencieron y todavía tienen saldo pendiente. Los pagos se aplican a una compra específica.</p><div class="table-wrap"><table><thead><tr><th>Compra</th><th>Proveedor</th><th>Vencimiento</th><th>Saldo de esa compra</th><th></th></tr></thead><tbody>
+<tr th:each="r:${comprasVencidas}"><td th:text="${'#'+r.compra.id}"></td><td th:text="${r.compra.proveedor.razonSocial}"></td><td th:text="${#temporals.format(r.compra.fechaVencimiento,'dd/MM/yyyy')}"></td><td th:text="${'$ '+#numbers.formatDecimal(r.saldo,1,'POINT',2,'COMMA')}"></td><td><a class="text-link" th:href="@{/cuentas-pagar/proveedores/{id}(id=${r.compra.proveedor.id})}">Ver proveedor</a></td></tr>
+<tr th:if="${#lists.isEmpty(comprasVencidas)}"><td colspan="5" class="empty-state">No hay compras vencidas detectadas.</td></tr>
+</tbody></table></div></section>
+<section class="panel"><h2>Últimos movimientos</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Tipo</th><th>Concepto</th><th>Importe</th></tr></thead><tbody>
+<tr th:each="m:${movimientos}"><td th:text="${#temporals.format(m.fecha,'dd/MM/yyyy HH:mm')}"></td><td th:text="${m.proveedor.razonSocial}"></td><td th:text="${m.tipo}"></td><td th:text="${m.concepto}"></td><td th:text="${(m.tipo.name()=='CARGO'?'+':'-')+' $ '+#numbers.formatDecimal(m.importe,1,'POINT',2,'COMMA')}"></td></tr>
+<tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="5" class="empty-state">Todavía no hay movimientos.</td></tr>
+</tbody></table></div></section>
+</main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

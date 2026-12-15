@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Panel | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post">
+        <button class="secondary" type="submit">Cerrar sesión</button>
+    </form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading dashboard-heading">
+        <div>
+            <h1>Panel principal</h1>
+            <p class="muted">Resumen general de las operaciones y el estado del negocio.</p>
+        </div>
+        <span class="dashboard-date" th:text="${#temporals.format(fechaActual, 'EEEE dd/MM/yyyy')}"></span>
+    </div>
+
+    <section class="panel dashboard-filter">
+        <div>
+            <h2>Período de consulta</h2>
+            <p class="muted">Los indicadores financieros se actualizan según las fechas seleccionadas.</p>
+        </div>
+        <form class="filters-form" method="get" th:action="@{/dashboard}">
+            <div class="field">
+                <label for="desde">Desde</label>
+                <input type="date" id="desde" name="desde" th:value="${desde}" required>
+            </div>
+            <div class="field">
+                <label for="hasta">Hasta</label>
+                <input type="date" id="hasta" name="hasta" th:value="${hasta}" required>
+            </div>
+            <div class="filter-actions">
+                <button type="submit">Aplicar filtro</button>
+                <a class="action-link" th:href="@{/dashboard}">Mes actual</a>
+            </div>
+        </form>
+        <div class="alert error" th:if="${errorDashboard}" th:text="${errorDashboard}"></div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <div><h2>Estado del inventario</h2><p class="muted">Existencias activas y alertas actuales.</p></div>
+            <a class="action-link" th:href="@{/reportes}">Ver inventario</a>
+        </div>
+        <div class="dashboard-metrics">
+            <div class="metric"><span>Productos activos</span><strong th:text="${resumen.productosActivos}"></strong></div>
+            <div class="metric"><span>Depósitos activos</span><strong th:text="${resumen.depositosActivos}"></strong></div>
+            <div class="metric metric-warning"><span>Stock bajo</span><strong th:text="${resumen.productosConStockBajo}"></strong></div>
+            <div class="metric metric-danger"><span>Sin stock</span><strong th:text="${resumen.productosSinStock}"></strong></div>
+            <div class="metric"><span>Valorización del inventario</span><strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(resumen.valorInventario, 1, 'POINT', 2, 'COMMA')}"></strong></div>
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-heading"><div><h2>Resumen comercial y financiero</h2><p class="muted">Totales del período seleccionado.</p></div></div>
+        <div class="dashboard-metrics">
+            <div class="metric" th:if="${puedeVerVentas}">
+                <span>Ventas confirmadas</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.ventas,1,'POINT',2,'COMMA')}"></strong>
+                <small th:text="${dashboard.cantidadVentas + ' operaciones'}"></small>
+            </div>
+            <div class="metric" th:if="${puedeVerCompras}">
+                <span>Compras recibidas</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.compras,1,'POINT',2,'COMMA')}"></strong>
+                <small th:text="${dashboard.cantidadCompras + ' operaciones'}"></small>
+            </div>
+            <div class="metric" th:if="${puedeVerCompras}">
+                <span>Gastos registrados</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.gastos,1,'POINT',2,'COMMA')}"></strong>
+                <small th:text="${dashboard.cantidadGastos + ' registros'}"></small>
+            </div>
+            <div class="metric" th:if="${puedeVerClientes}">
+                <span>Deuda de clientes</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.deudaClientes,1,'POINT',2,'COMMA')}"></strong>
+                <small>Saldo pendiente global</small>
+            </div>
+            <div class="metric" th:if="${puedeVerCompras}">
+                <span>Deuda con proveedores</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.deudaProveedores,1,'POINT',2,'COMMA')}"></strong>
+                <small>Saldo pendiente global</small>
+            </div>
+            <div class="metric" th:if="${puedeVerCaja}">
+                <span>Caja abierta</span>
+                <strong class="metric-money" th:text="${tieneCajaAbierta ? '$ ' + #numbers.formatDecimal(dashboard.saldoCaja,1,'POINT',2,'COMMA') : 'Sin caja abierta'}"></strong>
+                <small th:text="${tieneCajaAbierta ? 'Saldo esperado de tu sesión' : 'Abrí una caja para operar en efectivo'}"></small>
+                <a class="action-link" th:href="@{/caja}">Ir a caja</a>
+            </div>
+            <div class="metric metric-result" th:if="${esAdministrador}">
+                <span>Resultado operativo simple</span>
+                <strong class="metric-money" th:text="${'$ ' + #numbers.formatDecimal(dashboard.resultadoOperativo,1,'POINT',2,'COMMA')}"></strong>
+                <small>Ventas − compras − gastos. No equivale a utilidad contable.</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel dashboard-chart" th:if="${esAdministrador}">
+        <div class="section-heading">
+            <div><h2>Evolución de ventas y gastos</h2><p class="muted">Comparación de los últimos seis meses.</p></div>
+            <div class="chart-legend"><span class="legend-sales">Ventas</span><span class="legend-expenses">Gastos</span></div>
+        </div>
+        <div class="chart-list">
+            <div class="chart-month" th:each="mes : ${evolucion}">
+                <span class="chart-month-label" th:text="${mes.etiqueta}"></span>
+                <div class="chart-bars">
+                    <div class="chart-line"><span class="chart-bar sales-bar" th:style="'width:' + ${mes.porcentajeVentas} + '%'"></span></div>
+                    <div class="chart-line"><span class="chart-bar expenses-bar" th:style="'width:' + ${mes.porcentajeGastos} + '%'"></span></div>
+                </div>
+                <div class="chart-values">
+                    <small th:text="${'$ ' + #numbers.formatDecimal(mes.ventas,1,'POINT',0,'COMMA')}"></small>
+                    <small th:text="${'$ ' + #numbers.formatDecimal(mes.gastos,1,'POINT',0,'COMMA')}"></small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid">
+        <a class="tile tile-link" th:href="@{/productos}">
+            <span class="tile-icon">▦</span>
+            <h2>Productos</h2>
+            <p>Registrar, consultar y administrar el catálogo.</p>
+            <span class="tile-cta">Ir a productos →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/categorias}">
+            <span class="tile-icon">▤</span>
+            <h2>Categorías</h2>
+            <p>Organizar los productos en familias y categorías.</p>
+            <span class="tile-cta">Ir a categorías →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/proveedores}">
+            <span class="tile-icon">♧</span>
+            <h2>Proveedores</h2>
+            <p>Administrar contactos y datos de proveedores.</p>
+            <span class="tile-cta">Ir a proveedores →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/depositos}">
+            <span class="tile-icon">⌂</span>
+            <h2>Depósitos y existencias</h2>
+            <p>Administrar ubicaciones y consultar el stock de cada producto.</p>
+            <span class="tile-cta">Ir a depósitos →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/movimientos}">
+            <span class="tile-icon">⇄</span>
+            <h2>Movimientos</h2>
+            <p>Registrar ingresos, egresos y ajustes de stock.</p>
+            <span class="tile-cta">Ir a movimientos →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/reportes}">
+            <span class="tile-icon">▥</span>
+            <h2>Reportes de inventario</h2>
+            <p>Consultar existencias, valorización y alertas de stock.</p>
+            <span class="tile-cta">Ir a reportes →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/reportes/movimientos}">
+            <span class="tile-icon">▤</span>
+            <h2>Reporte de movimientos</h2>
+            <p>Filtrar el historial por producto, depósito, tipo y fechas.</p>
+            <span class="tile-cta">Consultar movimientos →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/compras}" th:if="${esAdministrador or esCompras}">
+            <span class="tile-icon">▣</span>
+            <h2>Compras</h2>
+            <p>Registrar adquisiciones y confirmar la recepción de mercadería.</p>
+            <span class="tile-cta">Ir a compras →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/gastos}" th:if="${esAdministrador or esCompras}">
+            <span class="tile-icon">＄</span>
+            <h2>Gestión de gastos</h2>
+            <p>Registrar egresos operativos y consultar totales por período y categoría.</p>
+            <span class="tile-cta">Ir a gastos →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/caja}" th:if="${puedeVerCaja}">
+            <span class="tile-icon">＄</span><h2>Caja diaria</h2><p>Abrir y cerrar caja, registrar ingresos y egresos y consultar diferencias.</p><span class="tile-cta">Ir a caja →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/cuentas-pagar}" th:if="${esAdministrador or esCompras}">
+            <span class="tile-icon">＄</span>
+            <h2>Cuentas por pagar</h2>
+            <p>Consultar deudas con proveedores, vencimientos y registrar pagos.</p>
+            <span class="tile-cta">Ir a cuentas por pagar →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/clientes}" th:if="${puedeVerClientes}">
+            <span class="tile-icon">♙</span><h2>Clientes y cuentas corrientes</h2><p>Administrar clientes, consultar saldos y registrar cobros.</p><span class="tile-cta">Ir a clientes →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/ventas}" th:if="${esAdministrador or esVendedor}">
+            <span class="tile-icon">▤</span>
+            <h2>Ventas</h2>
+            <p>Registrar ventas, confirmar operaciones y descontar existencias.</p>
+            <span class="tile-cta">Ir a ventas →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/devoluciones}" th:if="${puedeDevolver}">
+            <span class="tile-icon">↩</span>
+            <h2>Devoluciones</h2>
+            <p>Registrar devoluciones de clientes y devoluciones a proveedores.</p>
+            <span class="tile-cta">Ir a devoluciones →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/transferencias}">
+            <span class="tile-icon">⇆</span>
+            <h2>Transferencias</h2>
+            <p>Enviar y recibir mercadería entre depósitos.</p>
+            <span class="tile-cta">Ir a transferencias →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/auditoria}" th:if="${puedeVerAuditoria}">
+            <span class="tile-icon">◷</span>
+            <h2>Auditoría y trazabilidad</h2>
+            <p>Consultar quién realizó operaciones y cuándo fueron ejecutadas.</p>
+            <span class="tile-cta">Ver auditoría →</span>
+        </a>
+        <a class="tile tile-link" th:href="@{/usuarios}" th:if="${esAdministrador}">
+            <span class="tile-icon">♙</span>
+            <h2>Usuarios y seguridad</h2>
+            <p>Administrar cuentas, roles y permisos de acceso.</p>
+            <span class="tile-cta">Ir a usuarios →</span>
+        </a>
+    </section>
+
+    <section class="panel recent-panel" th:if="${ultimosMovimientos != null}">
+        <div class="page-heading">
+            <div><h2>Últimos movimientos de stock</h2><p class="muted">Actividad reciente del inventario.</p></div>
+            <a class="action-link" th:href="@{/reportes/movimientos}">Ver historial completo</a>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Depósito</th><th>Tipo</th><th>Cantidad</th></tr></thead><tbody>
+        <tr th:each="m : ${ultimosMovimientos}">
+            <td th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:text="${m.producto.sku + ' - ' + m.producto.descripcion}"></td>
+            <td th:text="${m.deposito.nombre}"></td>
+            <td th:text="${#strings.replace(m.tipo.name(), '_', ' ')}"></td>
+            <td th:text="${m.cantidad}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(ultimosMovimientos)}"><td colspan="5" class="empty-state">Todavía no hay movimientos registrados.</td></tr>
+        </tbody></table></div>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

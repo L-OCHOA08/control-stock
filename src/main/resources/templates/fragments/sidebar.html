@@ -1,0 +1,19 @@
+<nav class="sidebar" id="moduleSidebar" th:fragment="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-heading"><span class="sidebar-eyebrow">MENÚ PRINCIPAL</span><span class="sidebar-caption">Acceso a módulos</span></div>
+    <a class="side-link" th:href="@{/dashboard}"><span class="side-icon">⌂</span><span>Panel principal</span></a>
+    <details class="nav-group" open><summary><span class="side-icon">▦</span><span>Inventario</span><span class="chevron">⌄</span></summary><div class="nav-submenu">
+        <a th:href="@{/productos}">Productos</a><a th:href="@{/categorias}">Categorías</a><a th:href="@{/depositos}">Depósitos</a><a th:href="@{/movimientos}">Movimientos de stock</a><a th:href="@{/transferencias}">Transferencias</a>
+    </div></details>
+    <details class="nav-group"><summary><span class="side-icon">▤</span><span>Operaciones</span><span class="chevron">⌄</span></summary><div class="nav-submenu">
+        <a th:href="@{/compras}">Compras</a><a th:href="@{/ventas}">Ventas</a><a th:href="@{/devoluciones}">Devoluciones</a><a th:href="@{/gastos}">Gastos</a>
+    </div></details>
+    <details class="nav-group"><summary><span class="side-icon">$</span><span>Finanzas</span><span class="chevron">⌄</span></summary><div class="nav-submenu">
+        <a th:href="@{/caja}">Caja diaria</a><a th:href="@{/clientes}">Clientes y cuentas corrientes</a><a th:href="@{/cuentas-pagar}">Cuentas por pagar</a>
+    </div></details>
+    <details class="nav-group"><summary><span class="side-icon">▥</span><span>Consultas</span><span class="chevron">⌄</span></summary><div class="nav-submenu">
+        <a th:href="@{/reportes}">Reportes de inventario</a><a th:href="@{/reportes/alertas}">Alertas de stock</a><a th:href="@{/reportes/movimientos}">Reporte de movimientos</a><a th:href="@{/auditoria}">Auditoría y trazabilidad</a>
+    </div></details>
+    <a class="side-link" th:href="@{/proveedores}"><span class="side-icon">♧</span><span>Proveedores</span></a>
+    <a class="side-link" th:href="@{/usuarios}"><span class="side-icon">♙</span><span>Usuarios</span></a>
+    <div class="sidebar-footer"><span>Control de Stock</span><small>Gestión integral</small></div>
+</nav>

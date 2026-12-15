@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Movimientos | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <a class="back-link" th:href="@{/dashboard}">← Volver al panel</a>
+    <div class="page-heading">
+        <div><h1>Movimientos de stock</h1><p class="muted">Historial de ingresos, egresos y ajustes de inventario.</p></div>
+        <a class="button-link" th:href="@{/movimientos/nuevo}">+ Registrar movimiento</a>
+    </div>
+    <div class="alert success" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Fecha</th><th>Producto</th><th>Depósito</th><th>Tipo</th><th>Cantidad</th><th>Stock resultante</th><th>Referencia</th><th>Usuario</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${movimientos}">
+                    <td th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td><strong th:text="${m.producto.sku}"></strong><span class="sub-cell" th:text="${m.producto.descripcion}"></span></td>
+                    <td th:text="${m.deposito.nombre}"></td>
+                    <td><span class="movement-type" th:text="${#strings.replace(m.tipo.name(), '_', ' ')}"></span></td>
+                    <td th:text="${m.cantidad}"></td>
+                    <td th:text="${m.existenciaResultante}"></td>
+                    <td th:text="${m.referencia != null ? m.referencia : '—'}"></td>
+                    <td th:text="${m.usuario != null ? m.usuario.nombre : 'Sistema'}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="8" class="empty-state">Todavía no hay movimientos registrados.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="form-note">Se muestran los últimos 100 movimientos registrados, incluyendo las cargas iniciales de stock.</p>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

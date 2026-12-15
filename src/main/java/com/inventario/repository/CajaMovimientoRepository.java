@@ -1,0 +1,3 @@
+package com.inventario.repository;
+import com.inventario.model.*;import org.springframework.data.jpa.repository.JpaRepository;import org.springframework.data.jpa.repository.Query;import org.springframework.data.repository.query.Param;import java.math.BigDecimal;import java.util.*;
+public interface CajaMovimientoRepository extends JpaRepository<CajaMovimiento,Long>{List<CajaMovimiento> findBySesionIdOrderByFechaDesc(Long sesionId);boolean existsByOrigenTipoAndOrigenId(String origenTipo,Long origenId);@Query("select coalesce(sum(m.importe),0) from CajaMovimiento m where m.sesion.id=:id and m.tipo=:tipo") BigDecimal total(@Param("id") Long id,@Param("tipo") TipoCajaMovimiento tipo);}

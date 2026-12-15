@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transferencias | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading">
+        <div><h1>Transferencias</h1><p class="muted">Envíos de mercadería entre depósitos.</p></div>
+        <a class="button" th:href="@{/transferencias/nueva}">Nueva transferencia</a>
+    </div>
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' alert-success' : ' alert-error'" th:text="${mensaje}"></div>
+    <section class="panel" th:if="${!#lists.isEmpty(transferencias)}">
+        <div class="table-wrap"><table>
+            <thead><tr><th>N.º</th><th>Origen</th><th>Destino</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${transferencias}">
+                <td th:text="${'#' + t.id}"></td>
+                <td th:text="${t.origen.nombre}"></td>
+                <td th:text="${t.destino.nombre}"></td>
+                <td><span class="status" th:text="${t.estado}"></span></td>
+                <td th:text="${#temporals.format(t.creada, 'dd/MM/yyyy HH:mm')}"></td>
+                <td><a class="text-link" th:href="@{/transferencias/{id}(id=${t.id})}">Ver detalle</a></td>
+            </tr>
+            </tbody>
+        </table></div>
+    </section>
+    <div class="empty-state" th:if="${#lists.isEmpty(transferencias)}"><h2>Todavía no hay transferencias</h2><p class="muted">Creá una para mover productos entre depósitos.</p></div>
+    <a class="text-link" th:href="@{/dashboard}">← Volver al panel</a>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

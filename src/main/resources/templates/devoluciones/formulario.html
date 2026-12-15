@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nueva devolución | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container form-container">
+    <a class="back-link" th:href="@{/devoluciones}">← Volver a devoluciones</a><h1>Registrar devolución</h1>
+    <p class="muted">Elegí si se trata de una devolución de cliente o una devolución a proveedor, y vinculala con la operación original.</p>
+    <section class="panel form-panel"><form th:object="${form}" th:action="@{/devoluciones}" method="post">
+        <div class="form-error" th:if="${#fields.hasGlobalErrors()}"><p th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p></div>
+        <div class="form-grid">
+            <div class="field"><label for="tipo">Tipo de devolución *</label><select id="tipo" th:field="*{tipo}"><option value="">Seleccionar tipo</option><option th:each="t : ${tipos}" th:value="${t}" th:text="${t == T(com.inventario.model.TipoDevolucion).CLIENTE ? 'Devolución de cliente' : 'Devolución a proveedor'}"></option></select><small class="field-error" th:errors="*{tipo}"></small></div>
+            <div class="field" id="ventaField"><label for="ventaId">Venta confirmada *</label><select id="ventaId"><option value="">Seleccionar venta</option><option th:each="v : ${ventas}" th:value="${v.id}" th:selected="${form.tipo == T(com.inventario.model.TipoDevolucion).CLIENTE and form.operacionId == v.id}" th:text="${'#' + v.id + ' — ' + v.detalles.size() + ' producto(s) — ' + #temporals.format(v.confirmada, 'dd/MM/yyyy')}"></option></select></div>
+            <div class="field" id="compraField"><label for="compraId">Compra recibida *</label><select id="compraId"><option value="">Seleccionar compra</option><option th:each="c : ${compras}" th:value="${c.id}" th:selected="${form.tipo == T(com.inventario.model.TipoDevolucion).PROVEEDOR and form.operacionId == c.id}" th:text="${'#' + c.id + ' — ' + c.detalles.size() + ' producto(s) — ' + #temporals.format(c.recibida, 'dd/MM/yyyy')}"></option></select></div>
+            <div class="field field-full" id="lineaField"><label for="detalleSelect">Producto de la operación *</label><select id="detalleSelect"><option value="">Seleccionar producto de la operación</option>
+                <option th:each="linea : ${lineasVentas}" th:value="${linea.id}" th:attr="data-operacion=${linea.venta.id},data-tipo='CLIENTE'" th:selected="${form.detalleId == linea.id}" th:text="${linea.producto.sku + ' — ' + linea.producto.descripcion + ' (' + linea.cantidad + ' u.)'}"></option>
+                <option th:each="linea : ${lineasCompras}" th:value="${linea.id}" th:attr="data-operacion=${linea.compra.id},data-tipo='PROVEEDOR'" th:selected="${form.detalleId == linea.id}" th:text="${linea.producto.sku + ' — ' + linea.producto.descripcion + ' (' + linea.cantidad + ' u.)'}"></option>
+            </select><small class="muted">En operaciones antiguas de un solo producto, este campo no es necesario.</small></div>
+            <input type="hidden" id="operacionId" th:field="*{operacionId}"><input type="hidden" id="detalleId" th:field="*{detalleId}">
+            <div class="field"><label for="cantidad">Cantidad a devolver *</label><input id="cantidad" type="number" min="0.001" step="0.001" th:field="*{cantidad}"><small class="field-error" th:errors="*{cantidad}"></small></div>
+            <div class="field field-full"><label for="motivo">Motivo</label><textarea id="motivo" rows="3" maxlength="500" th:field="*{motivo}"></textarea><small class="field-error" th:errors="*{motivo}"></small></div>
+        </div>
+        <p class="form-note">La devolución se guardará como BORRADOR. El stock se modificará únicamente al procesarla. La cantidad acumulada devuelta no puede superar la cantidad de la compra o venta original.</p>
+        <div class="form-actions"><a class="button-link secondary-link" th:href="@{/devoluciones}">Cancelar</a><button type="submit">Crear devolución</button></div>
+    </form></section>
+</main>
+<script>
+(() => {
+ const tipo=document.getElementById('tipo'), venta=document.getElementById('ventaId'), compra=document.getElementById('compraId');
+ const hidden=document.getElementById('operacionId'), detalle=document.getElementById('detalleSelect'), detalleHidden=document.getElementById('detalleId');
+ const ventaField=document.getElementById('ventaField'), compraField=document.getElementById('compraField');
+ function filtrarLineas(){const esCliente=tipo.value==='CLIENTE', op=esCliente?venta.value:compra.value;let visibles=0;
+  [...detalle.options].forEach(o=>{if(!o.value){o.hidden=false;return;}const ok=o.dataset.tipo===(esCliente?'CLIENTE':'PROVEEDOR')&&o.dataset.operacion===op;o.hidden=!ok;if(ok)visibles++;});
+  if(detalle.selectedOptions.length && detalle.selectedOptions[0].hidden)detalle.value='';
+  detalle.disabled=!op||visibles===0; detalleHidden.value=detalle.value||'';
+ }
+ function actualizar(){const esCliente=tipo.value==='CLIENTE';ventaField.hidden=!esCliente;compraField.hidden=esCliente||tipo.value==='';venta.disabled=!esCliente;compra.disabled=esCliente||tipo.value==='';hidden.value=esCliente?venta.value:compra.value;filtrarLineas();}
+ tipo.addEventListener('change',()=>{venta.value='';compra.value='';detalle.value='';actualizar();});venta.addEventListener('change',actualizar);compra.addEventListener('change',actualizar);detalle.addEventListener('change',()=>detalleHidden.value=detalle.value||'');actualizar();
+ document.querySelector('form').addEventListener('submit',()=>{hidden.value=tipo.value==='CLIENTE'?venta.value:compra.value;detalleHidden.value=detalle.value||'';});
+})();
+</script>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Detalle de devolución | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading"><div><h1 th:text="${'Devolución #' + devolucion.id}">Devolución</h1><p class="muted">Detalle y procesamiento de la devolución.</p></div><a class="button secondary" th:href="@{/devoluciones}">Volver al listado</a></div>
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' alert-success' : ' alert-error'" th:text="${mensaje}"></div>
+    <section class="panel">
+        <div class="detail-grid">
+            <div><span class="muted">Tipo</span><strong th:text="${devolucion.tipo == T(com.inventario.model.TipoDevolucion).CLIENTE ? 'Devolución de cliente' : 'Devolución a proveedor'}"></strong></div>
+            <div><span class="muted">Operación de origen</span><strong th:text="${devolucion.tipo == T(com.inventario.model.TipoDevolucion).CLIENTE ? 'Venta #' + devolucion.venta.id : 'Compra #' + devolucion.compra.id}"></strong></div>
+            <div><span class="muted">Producto</span><strong th:text="${devolucion.producto.sku + ' — ' + devolucion.producto.descripcion}"></strong></div>
+            <div><span class="muted">Depósito</span><strong th:text="${devolucion.deposito.nombre}"></strong></div>
+            <div><span class="muted">Cantidad</span><strong th:text="${devolucion.cantidad}"></strong></div>
+            <div><span class="muted">Estado</span><strong th:text="${devolucion.estado}"></strong></div>
+            <div><span class="muted">Creada</span><strong th:text="${#temporals.format(devolucion.creada, 'dd/MM/yyyy HH:mm')}"></strong></div>
+            <div th:if="${devolucion.procesada != null}"><span class="muted">Procesada</span><strong th:text="${#temporals.format(devolucion.procesada, 'dd/MM/yyyy HH:mm')}"></strong></div>
+            <div th:if="${devolucion.usuario != null}"><span class="muted">Usuario</span><strong th:text="${devolucion.usuario.nombre}"></strong></div>
+        </div>
+        <p class="muted" th:if="${devolucion.motivo != null}" th:text="${'Motivo: ' + devolucion.motivo}"></p>
+        <div class="form-actions" th:if="${devolucion.estado.name() == 'BORRADOR'}"><form th:action="@{/devoluciones/{id}/procesar(id=${devolucion.id})}" method="post"><button class="button" type="submit">Procesar devolución y actualizar stock</button></form></div>
+        <p class="muted" th:if="${devolucion.estado.name() == 'PROCESADA'}">La devolución fue procesada y el movimiento quedó registrado en el inventario.</p>
+    </section>
+</main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

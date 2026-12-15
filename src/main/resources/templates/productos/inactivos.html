@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Productos desactivados | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post">
+        <button class="secondary" type="submit">Cerrar sesión</button>
+    </form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+<main class="container">
+    <div class="page-heading">
+        <div>
+            <a class="back-link" th:href="@{/productos}">← Volver a productos activos</a>
+            <h1>Productos desactivados</h1>
+            <p class="muted">Consultá los productos que fueron dados de baja y reactivá los que necesites.</p>
+        </div>
+    </div>
+
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' success' : ' error'"
+         th:text="${mensaje}"></div>
+
+    <section class="panel">
+        <form class="search-form" th:action="@{/productos/inactivos}" method="get">
+            <input type="search" name="q" th:value="${q}"
+                   placeholder="Buscar por SKU, descripción o código de barras">
+            <button type="submit">Buscar</button>
+            <a class="button-link secondary-link" th:href="@{/productos/inactivos}">Limpiar</a>
+        </form>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Proveedor</th>
+                    <th>Precio</th>
+                    <th>Costo</th>
+                    <th class="actions-column">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="producto : ${productos}">
+                    <td class="sku" th:text="${producto.sku}"></td>
+                    <td>
+                        <strong th:text="${producto.descripcion}"></strong>
+                        <small class="sub-cell" th:if="${producto.codigoBarras}"
+                               th:text="'Código: ' + ${producto.codigoBarras}"></small>
+                    </td>
+                    <td th:text="${producto.categoria != null ? producto.categoria.nombre : '—'}"></td>
+                    <td th:text="${producto.proveedor != null ? producto.proveedor.razonSocial : '—'}"></td>
+                    <td th:text="${'$ ' + #numbers.formatDecimal(producto.precio, 1, 'POINT', 2, 'COMMA')}"></td>
+                    <td th:text="${'$ ' + #numbers.formatDecimal(producto.costo, 1, 'POINT', 2, 'COMMA')}"></td>
+                    <td>
+                        <form th:action="@{/productos/{id}/reactivar(id=${producto.id})}" method="post"
+                              onsubmit="return confirm('¿Reactivar este producto? Volverá a aparecer en el catálogo activo.');">
+                            <button type="submit">Reactivar</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(productos)}">
+                    <td colspan="7" class="empty-state">
+                        No hay productos desactivados que coincidan con la búsqueda.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

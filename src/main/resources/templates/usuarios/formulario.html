@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | Control de Stock'">Usuario | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container form-container">
+    <a class="back-link" th:href="@{/usuarios}">← Volver a usuarios</a>
+    <h1 th:text="${titulo}">Usuario</h1>
+    <p class="muted">Definí los datos de acceso y los permisos del usuario.</p>
+    <section class="panel form-panel">
+        <form th:object="${usuarioForm}"
+              th:action="${usuarioId == null} ? @{/usuarios} : @{/usuarios/{id}(id=${usuarioId})}" method="post">
+            <div class="form-error" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="nombre">Nombre *</label>
+                    <input id="nombre" type="text" th:field="*{nombre}" maxlength="80" required>
+                    <small class="field-error" th:errors="*{nombre}"></small>
+                </div>
+                <div class="field">
+                    <label for="email">Email *</label>
+                    <input id="email" type="email" th:field="*{email}" maxlength="150" required>
+                    <small class="field-error" th:errors="*{email}"></small>
+                </div>
+                <div class="field field-full">
+                    <label for="password" th:text="${usuarioId == null} ? 'Contraseña *' : 'Nueva contraseña (opcional)'"></label>
+                    <input id="password" type="password" th:field="*{password}" minlength="12" autocomplete="new-password" th:required="${usuarioId == null}">
+                    <small class="field-error" th:errors="*{password}"></small>
+                    <small class="form-note" th:if="${usuarioId != null}">Dejá este campo vacío para conservar la contraseña actual. Mínimo 12 caracteres si la cambiás.</small>
+                </div>
+                <div class="field field-full">
+                    <span class="field-label">Roles y permisos *</span>
+                    <div class="roles-grid">
+                        <label class="role-option" th:each="rol : ${rolesDisponibles}">
+                            <input type="checkbox" th:field="*{roles}" th:value="${rol}">
+                            <span th:text="${rol}"></span>
+                        </label>
+                    </div>
+                    <small class="field-error" th:errors="*{roles}"></small>
+                </div>
+            </div>
+            <p class="form-note">Las contraseñas se almacenan cifradas mediante BCrypt. Seleccioná solamente los permisos que necesita esta cuenta.</p>
+            <div class="form-actions">
+                <a class="button-link secondary-link" th:href="@{/usuarios}">Cancelar</a>
+                <button type="submit">Guardar usuario</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

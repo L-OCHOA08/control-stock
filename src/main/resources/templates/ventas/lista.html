@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ventas | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading"><div><h1>Ventas</h1><p class="muted">Registrar operaciones de venta y consultar su historial.</p></div><a class="button" th:href="@{/ventas/nueva}">Nueva venta</a></div>
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' alert-success' : ' alert-error'" th:text="${mensaje}"></div>
+    <section class="panel" th:if="${!#lists.isEmpty(ventas)}"><div class="table-wrap"><table>
+        <thead><tr><th>N.º</th><th>Productos</th><th>Depósito</th><th>Total</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+        <tbody><tr th:each="v : ${ventas}">
+            <td th:text="${'#' + v.id}"></td>
+            <td th:text="${v.detalles.size() + ' producto(s)'}"></td>
+            <td th:text="${v.deposito.nombre}"></td>
+            <td th:text="${'$ ' + #numbers.formatDecimal(v.total, 1, 'POINT', 2, 'COMMA')}"></td>
+            <td><span class="status" th:text="${v.estado}"></span></td>
+            <td th:text="${#temporals.format(v.creada, 'dd/MM/yyyy HH:mm')}"></td>
+            <td><a class="text-link" th:href="@{/ventas/{id}(id=${v.id})}">Ver detalle</a> · <a class="text-link" th:href="@{/ventas/{id}/pdf(id=${v.id})}">PDF</a></td>
+        </tr></tbody>
+    </table></div></section>
+    <div class="empty-state" th:if="${#lists.isEmpty(ventas)}"><h2>Todavía no hay ventas</h2><p class="muted">Registrá la primera venta para comenzar.</p></div>
+    <a class="text-link" th:href="@{/dashboard}">← Volver al panel</a>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

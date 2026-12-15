@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuenta del proveedor | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+<a class="back-link" th:href="@{/cuentas-pagar}">← Volver a cuentas por pagar</a>
+<div class="page-heading"><div><h1 th:text="${proveedor.razonSocial}">Proveedor</h1><p class="muted" th:text="${proveedor.cuit ?: 'Sin CUIT registrado'}"></p></div><a class="button secondary" th:href="@{/compras}">Ver compras</a></div>
+<div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' alert-success' : ' alert-error'" th:text="${mensaje}"></div>
+<section class="panel"><h2>Saldo pendiente</h2><h1 th:text="${'$ '+#numbers.formatDecimal(saldo,1,'POINT',2,'COMMA')}"></h1>
+<h2>Registrar pago</h2><p class="muted">Los pagos en efectivo se registran automáticamente como egresos en la caja abierta. Los demás medios no modifican el efectivo de caja.</p><form th:object="${pago}" th:action="@{/cuentas-pagar/proveedores/{id}/pagos(id=${proveedor.id})}" method="post" class="form-grid">
+<div class="field"><label>Compra a cancelar *</label><select th:field="*{compraId}" required><option value="">Seleccionar compra pendiente</option><option th:each="r:${comprasPendientes}" th:value="${r.compra.id}" th:text="${'Compra #'+r.compra.id+' · Vence '+(r.compra.fechaVencimiento != null ? #temporals.format(r.compra.fechaVencimiento,'dd/MM/yyyy') : '—')+' · Saldo $ '+#numbers.formatDecimal(r.saldo,1,'POINT',2,'COMMA')}"></option></select></div>
+<div class="field"><label>Importe *</label><input type="number" min="0.01" step="0.01" th:field="*{importe}" required></div>
+<div class="field"><label>Medio de pago *</label><select th:field="*{medioPago}" required><option value="">Seleccionar</option><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Cheque">Cheque</option><option value="Otro">Otro</option></select></div>
+<div class="field"><label>Referencia</label><input th:field="*{referencia}" maxlength="100"></div><div class="field"><button type="submit" th:disabled="${#lists.isEmpty(comprasPendientes)}">Registrar pago</button></div>
+</form>
+<h2>Historial de movimientos</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Compra</th><th>Medio de pago</th><th>Importe</th></tr></thead><tbody>
+<tr th:each="m:${movimientos}"><td th:text="${#temporals.format(m.fecha,'dd/MM/yyyy HH:mm')}"></td><td th:text="${m.tipo}"></td><td th:text="${m.concepto}"></td><td th:text="${m.compra != null ? '#'+m.compra.id : '—'}"></td><td th:text="${m.medioPago ?: '—'}"></td><td th:text="${(m.tipo.name()=='CARGO'?'+':'-')+' $ '+#numbers.formatDecimal(m.importe,1,'POINT',2,'COMMA')}"></td></tr>
+<tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="6" class="empty-state">No hay movimientos registrados.</td></tr>
+</tbody></table></div></section>
+</main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesión | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+<main class="auth-card">
+    <h1>Control de Stock</h1>
+    <p>Ingresá con tu cuenta para continuar.</p>
+    <div class="alert" th:if="${param.error}">Email o contraseña incorrectos.</div>
+    <div class="success" th:if="${param.logout}">Sesión cerrada correctamente.</div>
+    <form th:action="@{/login}" method="post">
+        <label for="username">Email</label><input id="username" name="username" type="email" autocomplete="username"
+                                                  required>
+        <label for="password">Contraseña</label><input id="password" name="password" type="password"
+                                                       autocomplete="current-password" required>
+        <button type="submit">Ingresar</button>
+    </form>
+</main>
+</body>
+</html>

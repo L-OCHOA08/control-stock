@@ -1,0 +1,31 @@
+services:
+    control-stock:
+        build: .
+        mem_limit: 512m
+        ports:
+            - "8080:8080"
+        environment:
+            APP_ADMIN_EMAIL: ejemplo@gmail.com
+            APP_ADMIN_PASSWORD: principe0007
+            MYSQL_USER: control_stock_admin
+            DB_PASSWORD: QWERTY
+            DB_URL: jdbc:mysql://control_stock:3306/control_stock?createDatabaseIfNotExist=true&serverTimezone=UTC
+            DB_USERNAME: control_stock_admin
+        restart: always
+        depends_on:
+            control_stock:
+                condition: service_healthy
+    control_stock:
+            image: mysql:9.4.0
+            ports:
+                - "3307:3306"
+            environment:
+                MYSQL_ROOT_PASSWORD: QWERTY
+                MYSQL_PASSWORD: QWERTY
+                MYSQL_USER: control_stock_admin
+                MYSQL_DATABASE: control_stock
+            restart: always
+            healthcheck:
+                test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+                timeout: 10s
+                retries: 10

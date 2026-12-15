@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | Control de Stock'">Producto | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button>
+    <a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post">
+        <button class="secondary" type="submit">Cerrar sesión</button>
+    </form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+<main class="container form-container">
+    <a class="back-link" th:href="@{/productos}">← Volver a productos</a>
+    <h1 th:text="${titulo}">Producto</h1>
+    <p class="muted">Completá los datos comerciales del producto.</p>
+
+    <section class="panel form-panel">
+
+        <form th:object="${productoForm}"
+              th:action="${productoId == null} ? @{/productos} : @{/productos/{id}(id=${productoId})}"
+              method="post">
+
+            <div class="form-error" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="sku">SKU *</label>
+                    <input id="sku" type="text" th:field="*{sku}" maxlength="60"
+                           placeholder="Ej.: TECL-001" required>
+                    <small class="field-error" th:errors="*{sku}"></small>
+                </div>
+
+                <div class="field">
+                    <label for="codigoBarras">Código de barras</label>
+                    <input id="codigoBarras" type="text" th:field="*{codigoBarras}" maxlength="80"
+                           placeholder="Código EAN o similar">
+                    <small class="field-error" th:errors="*{codigoBarras}"></small>
+                </div>
+
+                <div class="field field-full">
+                    <label for="descripcion">Descripción *</label>
+                    <input id="descripcion" type="text" th:field="*{descripcion}" maxlength="180"
+                           placeholder="Nombre o descripción del producto" required>
+                    <small class="field-error" th:errors="*{descripcion}"></small>
+                </div>
+
+                <div class="field">
+                    <label for="precio">Precio de venta *</label>
+                    <input id="precio" type="number" th:field="*{precio}" min="0" step="0.01" required>
+                    <small class="field-error" th:errors="*{precio}"></small>
+                </div>
+
+                <div class="field">
+                    <label for="costo">Costo *</label>
+                    <input id="costo" type="number" th:field="*{costo}" min="0" step="0.01" required>
+                    <small class="field-error" th:errors="*{costo}"></small>
+                </div>
+
+                <div class="field">
+                    <label for="categoriaId">Categoría</label>
+                    <select id="categoriaId" th:field="*{categoriaId}">
+                        <option value="">Sin categoría</option>
+                        <option th:each="categoria : ${categorias}"
+                                th:value="${categoria.id}" th:text="${categoria.nombre}"></option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="proveedorId">Proveedor</label>
+                    <select id="proveedorId" th:field="*{proveedorId}">
+                        <option value="">Sin proveedor</option>
+                        <option th:each="proveedor : ${proveedores}"
+                                th:value="${proveedor.id}" th:text="${proveedor.razonSocial}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <p class="form-note">* Campos obligatorios. El stock se administra por separado desde el módulo de inventario.</p>
+
+            <div class="form-actions">
+                <a class="button-link secondary-link" th:href="@{/productos}">Cancelar</a>
+                <button type="submit">Guardar producto</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

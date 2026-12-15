@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alertas | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container"><a class="back-link" th:href="@{/dashboard}">← Volver al panel</a>
+<div class="page-heading"><div><h1>Alertas de stock</h1><p class="muted">Productos cuya existencia llegó al mínimo o está por debajo de él.</p></div><a class="button-link secondary-link" th:href="@{/reportes}">Ver inventario completo</a></div>
+<section class="panel"><div class="page-heading"><div><h2>Exportar alertas</h2><p class="muted">Descargá el listado actual de productos que requieren reposición.</p></div><div class="row-actions"><a class="button-link" th:href="@{/reportes/exportar/alertas.xlsx}">Descargar Excel</a><a class="button-link secondary-link" th:href="@{/reportes/exportar/alertas.pdf}">Descargar PDF</a></div></div></section>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>SKU</th><th>Producto</th><th>Depósito</th><th>Stock actual</th><th>Stock mínimo</th><th>Alerta</th></tr></thead><tbody>
+<tr th:each="e : ${existencias}"><td class="sku" th:text="${e.producto.sku}"></td><td th:text="${e.producto.descripcion}"></td><td th:text="${e.deposito.nombre}"></td><td th:text="${e.cantidad}"></td><td th:text="${e.stockMinimo}"></td><td><span class="status-low" th:text="${e.cantidad.compareTo(T(java.math.BigDecimal).ZERO) <= 0 ? 'SIN STOCK' : 'REPOSICIÓN NECESARIA'}"></span></td></tr>
+<tr th:if="${#lists.isEmpty(existencias)}"><td colspan="6" class="empty-state">No hay alertas. Todas las existencias están por encima del mínimo.</td></tr>
+</tbody></table></div></section></main><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cuenta corriente | Control de Stock</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a>
+    <form th:action="@{/logout}" method="post">
+        <button class="secondary">Cerrar sesión</button>
+    </form>
+</header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container"><a class="back-link" th:href="@{/clientes}">← Volver a clientes</a>
+    <div class="page-heading">
+        <div><h1 th:text="${cliente.nombre}"></h1>
+            <p class="muted" th:text="${cliente.documento ?: 'Sin documento registrado'}"></p></div>
+        <a class="button secondary" th:href="@{/clientes/{id}/editar(id=${cliente.id})}">Editar cliente</a></div>
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <section class="panel"><h2>Cuenta corriente</h2>
+        <p>Saldo pendiente</p>
+        <h1 th:text="${'$ '+#numbers.formatDecimal(saldo,1,'POINT',2,'COMMA')}"></h1>
+        <p class="muted">Las ventas asociadas al cliente generan un cargo al confirmarse. Los pagos reducen el
+            saldo. Los cobros en efectivo se registran automáticamente en la caja abierta; los demás medios no modifican el efectivo de caja.</p>
+        <h2>Registrar pago</h2>
+        <form th:object="${pago}" th:action="@{/clientes/{id}/pagos(id=${cliente.id})}" method="post" class="form-grid">
+            <div class="field"><label>Importe *</label><input type="number" min="0.01" step="0.01" th:field="*{importe}"
+                                                              required></div>
+            <div class="field"><label>Medio de pago *</label><select th:field="*{medioPago}" required>
+                <option value="">Seleccionar</option>
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+                <option value="Tarjeta">Tarjeta</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Otro">Otro</option>
+            </select></div>
+            <div class="field"><label>Referencia</label><input th:field="*{referencia}" maxlength="100"></div>
+            <div class="field">
+                <button type="submit">Registrar pago</button>
+            </div>
+        </form>
+        <h2>Movimientos de cuenta</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Concepto</th>
+                    <th>Medio</th>
+                    <th>Importe</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="m:${movimientos}">
+                    <td th:text="${#temporals.format(m.fecha,'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${m.tipo}"></td>
+                    <td th:text="${m.concepto}"></td>
+                    <td th:text="${m.medioPago ?: '—'}"></td>
+                    <td th:text="${(m.tipo.name()=='CARGO'?'+':'-')+' $ '+#numbers.formatDecimal(m.importe,1,'POINT',2,'COMMA')}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(movimientos)}">
+                    <td colspan="5" class="empty-state">No hay movimientos en la cuenta.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

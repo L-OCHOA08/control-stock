@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle de transferencia | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container">
+    <div class="page-heading"><div><h1 th:text="${'Transferencia #' + transferencia.id}">Transferencia</h1><p class="muted">Detalle y seguimiento del traslado.</p></div><a class="button secondary" th:href="@{/transferencias}">Volver al listado</a></div>
+    <div th:if="${mensaje}" class="alert" th:classappend="${tipoMensaje == 'success'} ? ' alert-success' : ' alert-error'" th:text="${mensaje}"></div>
+    <section class="panel">
+        <div class="detail-grid">
+            <div><span class="muted">Origen</span><strong th:text="${transferencia.origen.nombre}"></strong></div>
+            <div><span class="muted">Destino</span><strong th:text="${transferencia.destino.nombre}"></strong></div>
+            <div><span class="muted">Estado</span><strong th:text="${transferencia.estado}"></strong></div>
+            <div><span class="muted">Creada</span><strong th:text="${#temporals.format(transferencia.creada, 'dd/MM/yyyy HH:mm')}"></strong></div>
+            <div th:if="${transferencia.enviada != null}"><span class="muted">Enviada</span><strong th:text="${#temporals.format(transferencia.enviada, 'dd/MM/yyyy HH:mm')}"></strong></div>
+            <div th:if="${transferencia.recibida != null}"><span class="muted">Recibida</span><strong th:text="${#temporals.format(transferencia.recibida, 'dd/MM/yyyy HH:mm')}"></strong></div>
+        </div>
+        <h2>Productos</h2>
+        <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th></tr></thead><tbody>
+            <tr th:each="d : ${transferencia.detalles}"><td th:text="${d.producto.sku}"></td><td th:text="${d.producto.descripcion}"></td><td th:text="${d.cantidad}"></td></tr>
+        </tbody></table></div>
+        <div class="form-actions" th:if="${transferencia.estado.name() == 'BORRADOR'}">
+            <form th:action="@{/transferencias/{id}/enviar(id=${transferencia.id})}" method="post"><button class="button" type="submit">Enviar transferencia</button></form>
+        </div>
+        <div class="form-actions" th:if="${transferencia.estado.name() == 'EN_TRANSITO'}">
+            <form th:action="@{/transferencias/{id}/recibir(id=${transferencia.id})}" method="post"><button class="button" type="submit">Confirmar recepción</button></form>
+        </div>
+        <p class="muted" th:if="${transferencia.estado.name() == 'RECIBIDA'}">La transferencia fue completada.</p>
+    </section>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

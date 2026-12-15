@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nueva transferencia | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container narrow">
+    <div class="page-heading"><div><h1>Nueva transferencia</h1><p class="muted">Seleccioná los depósitos y el producto que vas a trasladar.</p></div></div>
+    <form class="panel form" th:action="@{/transferencias}" th:object="${form}" method="post">
+        <div class="alert alert-error" th:if="${#fields.hasGlobalErrors()}"><p th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p></div>
+        <div class="field"><label for="origenId">Depósito de origen</label><select id="origenId" th:field="*{origenId}" required><option value="">Seleccionar depósito</option><option th:each="d : ${depositos}" th:value="${d.id}" th:text="${d.nombre}"></option></select><small class="field-error" th:errors="*{origenId}"></small></div>
+        <div class="field"><label for="destinoId">Depósito de destino</label><select id="destinoId" th:field="*{destinoId}" required><option value="">Seleccionar depósito</option><option th:each="d : ${depositos}" th:value="${d.id}" th:text="${d.nombre}"></option></select><small class="field-error" th:errors="*{destinoId}"></small></div>
+        <div class="field"><label for="productoId">Producto</label><select id="productoId" th:field="*{productoId}" required><option value="">Seleccionar producto</option><option th:each="p : ${productos}" th:value="${p.id}" th:text="${p.sku + ' - ' + p.descripcion}"></option></select><small class="field-error" th:errors="*{productoId}"></small></div>
+        <div class="field"><label for="cantidad">Cantidad a transferir</label><input id="cantidad" type="number" min="0.001" step="0.001" th:field="*{cantidad}" required><small class="field-error" th:errors="*{cantidad}"></small></div>
+        <p class="muted">La transferencia se crea como BORRADOR. El stock se descuenta recién cuando la enviás.</p>
+        <div class="form-actions"><a class="button secondary" th:href="@{/transferencias}">Cancelar</a><button class="button" type="submit">Crear borrador</button></div>
+    </form>
+</main>
+<script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body>
+</html>

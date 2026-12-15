@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nueva venta | Control de Stock</title><link rel="stylesheet" th:href="@{/css/app.css}"></head><body>
+<header class="topbar"><button class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="moduleSidebar" aria-expanded="false" onclick="toggleModuleSidebar()">☰</button><a class="brand" th:href="@{/dashboard}">Control de Stock</a><form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Cerrar sesión</button></form></header>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+<main class="container form-container"><a class="back-link" th:href="@{/ventas}">← Volver a ventas</a><h1>Registrar venta</h1><p class="muted">Cargá varios productos en una misma venta. El stock se descontará al confirmar.</p>
+<section class="panel form-panel"><form th:object="${form}" th:action="@{/ventas}" method="post"><div class="form-error" th:if="${#fields.hasGlobalErrors()}"><p th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p></div>
+<div class="field"><label>Depósito de salida *</label><select th:field="*{depositoId}"><option value="">Seleccionar depósito</option><option th:each="d : ${depositos}" th:value="${d.id}" th:text="${d.codigo + ' — ' + d.nombre}"></option></select><small class="field-error" th:errors="*{depositoId}"></small></div>
+<div class="field"><label>Cliente (opcional)</label><select th:field="*{clienteId}"><option value="">Venta sin cuenta corriente</option><option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre + (c.documento != null ? ' — ' + c.documento : '')}"></option></select><small class="muted">Si seleccionás un cliente, al confirmar la venta se generará un cargo en su cuenta corriente.</small></div>
+<h2>Productos de la venta</h2><p class="muted">Podés agregar productos manualmente o escanear sus códigos de barras. El precio se toma del catálogo al crear la venta.</p>
+<div class="field field-full barcode-scan-field">
+<label for="barcodeScanner">Escanear código de barras</label>
+<div class="form-grid">
+<input id="barcodeScanner" type="text" inputmode="numeric" autocomplete="off" placeholder="Escaneá el código y presioná Enter" aria-describedby="barcodeScanHelp">
+<button type="button" class="secondary" id="barcodeFocus">Activar lector</button>
+</div>
+<small id="barcodeScanHelp" class="muted">Conectá un lector USB: normalmente funciona como teclado. Cada lectura agregará el producto a la venta.</small>
+<p id="barcodeScanMessage" class="muted" role="status" aria-live="polite"></p>
+</div>
+<div id="items"><div class="form-grid item-row" th:each="item,stat : *{items}">
+<div class="field"><label>Producto *</label><select th:field="*{items[__${stat.index}__].productoId}" data-name="productoId"><option value="">Seleccionar producto</option><option th:each="p : ${productos}" th:value="${p.id}" th:attr="data-price=${p.precio},data-barcode=${p.codigoBarras}" th:text="${p.sku + ' — ' + p.descripcion + ' | Precio: $ ' + p.precio}"></option></select><small class="field-error" th:errors="*{items[__${stat.index}__].productoId}"></small></div>
+<div class="field"><label>Cantidad *</label><input type="number" min="0.001" step="0.001" th:field="*{items[__${stat.index}__].cantidad}" data-name="cantidad"><small class="field-error" th:errors="*{items[__${stat.index}__].cantidad}"></small></div><div class="field"><button type="button" class="secondary remove-row">Quitar</button><small class="muted">Subtotal: $ <span class="line-subtotal">0,00</span></small></div></div></div>
+<button type="button" class="secondary" id="add-item">+ Agregar producto</button><p><strong>Total estimado: $ <span id="total-preview">0,00</span></strong></p>
+<div class="form-grid" style="margin-top:1rem"><div class="field field-full"><label>N.º de comprobante</label><input type="text" maxlength="100" th:field="*{numeroComprobante}"><small class="field-error" th:errors="*{numeroComprobante}"></small></div><div class="field field-full"><label>Observaciones</label><textarea rows="3" maxlength="500" th:field="*{observacion}"></textarea><small class="field-error" th:errors="*{observacion}"></small></div></div>
+<p class="form-note">La venta se guardará como BORRADOR. Antes de confirmar, el sistema validará el stock de todos los productos.</p><div class="form-actions"><a class="button-link secondary-link" th:href="@{/ventas}">Cancelar</a><button type="submit">Crear venta</button></div></form></section></main>
+<template id="item-template"><div class="form-grid item-row"><div class="field"><label>Producto *</label><select data-name="productoId"><option value="">Seleccionar producto</option><option th:each="p : ${productos}" th:value="${p.id}" th:attr="data-price=${p.precio},data-barcode=${p.codigoBarras}" th:text="${p.sku + ' — ' + p.descripcion + ' | Precio: $ ' + p.precio}"></option></select></div><div class="field"><label>Cantidad *</label><input data-name="cantidad" type="number" min="0.001" step="0.001"></div><div class="field"><button type="button" class="secondary remove-row">Quitar</button><small class="muted">Subtotal: $ <span class="line-subtotal">0,00</span></small></div></div></template>
+<script>
+(()=>{
+const box=document.getElementById('items'),tpl=document.getElementById('item-template'),
+add=document.getElementById('add-item'),scanner=document.getElementById('barcodeScanner'),
+message=document.getElementById('barcodeScanMessage'),
+fmt=n=>new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+function renumber(){
+  [...box.querySelectorAll('.item-row')].forEach((row,i)=>
+    row.querySelectorAll('[name], [data-name]').forEach(el=>{
+      const key=el.dataset.name;if(key)el.name=`items[${i}].${key}`;
+    }));
+}
+function calc(){
+  let total=0;
+  box.querySelectorAll('.item-row').forEach(row=>{
+    const select=row.querySelector('select'),
+      q=parseFloat(row.querySelector('[data-name="cantidad"],input[name$=".cantidad"]')?.value)||0,
+      price=parseFloat(select?.selectedOptions[0]?.dataset.price)||0,
+      sub=q*price;
+    total+=sub;
+    const out=row.querySelector('.line-subtotal');if(out)out.textContent=fmt(sub);
+  });
+  document.getElementById('total-preview').textContent=fmt(total);
+}
+function addRow(){
+  if(box.querySelectorAll('.item-row').length>=30)return null;
+  box.append(tpl.content.cloneNode(true));renumber();
+  return box.querySelector('.item-row:last-child');
+}
+function scanBarcode(raw){
+  const code=(raw||'').trim();
+  if(!code)return;
+  const options=[...document.querySelectorAll('#items select option, #item-template select option')];
+  const match=options.find(o=>o.value && (o.dataset.barcode||'').trim()===code);
+  if(!match){
+    message.textContent=`No se encontró un producto activo con el código ${code}.`;
+    message.className='field-error';
+    scanner.select();return;
+  }
+  let row=[...box.querySelectorAll('.item-row')].find(r=>r.querySelector('select')?.value===match.value);
+  if(row){
+    const qty=row.querySelector('[data-name="cantidad"],input[name$=".cantidad"]');
+    qty.value=String((parseFloat(qty.value)||0)+1);
+  }else{
+    row=[...box.querySelectorAll('.item-row')].find(r=>!r.querySelector('select')?.value) || addRow();
+    if(!row){
+      message.textContent='Se alcanzó el límite de 30 productos diferentes por venta.';
+      message.className='field-error';scanner.select();return;
+    }
+    const select=row.querySelector('select');
+    select.value=match.value;
+    const qty=row.querySelector('[data-name="cantidad"],input[name$=".cantidad"]');
+    if(!qty.value)qty.value='1';
+  }
+  renumber();calc();
+  const selected=[...document.querySelectorAll('#items select option')].find(o=>o.value===match.value);
+  message.textContent=`Agregado: ${selected ? selected.textContent.split(' | Precio:')[0] : 'producto'} (1 unidad).`;
+  message.className='muted';
+  scanner.value='';scanner.focus();
+}
+box.addEventListener('input',calc);
+box.addEventListener('change',calc);
+box.addEventListener('click',e=>{
+  if(e.target.classList.contains('remove-row')){
+    if(box.querySelectorAll('.item-row').length>1){e.target.closest('.item-row').remove();renumber();calc();}
+  }
+});
+add.addEventListener('click',()=>{if(addRow())calc();});
+scanner.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();scanBarcode(scanner.value);}
+});
+document.getElementById('barcodeFocus').addEventListener('click',()=>scanner.focus());
+renumber();calc();scanner.focus();
+})();
+</script><script>
+function toggleModuleSidebar(){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(!sidebar||!button)return;const opened=sidebar.classList.toggle('sidebar-open');document.body.classList.toggle('sidebar-visible',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Cerrar menú':'Abrir menú');}
+document.addEventListener('click',function(e){const sidebar=document.getElementById('moduleSidebar');const button=document.querySelector('.sidebar-toggle');if(window.innerWidth<=900&&sidebar&&sidebar.classList.contains('sidebar-open')&&!sidebar.contains(e.target)&&!button.contains(e.target)){sidebar.classList.remove('sidebar-open');document.body.classList.remove('sidebar-visible');button.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>
